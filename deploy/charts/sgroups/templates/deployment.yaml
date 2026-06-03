@@ -1,3 +1,16 @@
+{{- $certSource     := .Values.internalTLS.certSource -}}
+{{- $certSecretName := "" -}}
+{{- if eq $certSource "certmanager" }}
+{{- $certSecretName = printf "%s-server" (include "sgroups.fullname" .) -}}
+{{- else if eq $certSource "secret" }}
+{{- $certSecretName = .Values.internalTLS.secret.server.secretName -}}
+{{- end }}
+{{- $configTLS      := (dig "authn" "tls" (dict) $server.config) -}}
+{{- $certFile       := (dig "cert-file" "/opt/h-bf/sgroups/tls/tls.crt" $configTLS) -}}
+{{- $keyFile        := (dig "key-file" "/opt/h-bf/sgroups/tls/tls.key" $configTLS) -}}
+{{- $clientCa       := (dig "client" "ca-files" "/opt/h-bf/sgroups/tls/ca.crt" $configTLS) -}}
+
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:

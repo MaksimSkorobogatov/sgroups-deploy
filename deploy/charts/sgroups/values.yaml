@@ -161,3 +161,29 @@ databaseConnectionStringArgs:
   sslmode: disable
   pool_max_conns: 100
   # pool_min_conns: 10
+
+# Certs for tls/mtls between services
+internalTLS:
+  # There are three ways to provide tls
+  # 1) "certmanager" will generate cert automatically
+  # 2) "secret" internal certificates from secret
+  # 3) "none" no certificates
+  certSource: none
+  certmanager:
+    # existingIssuer
+    # if you want to use an existing issuer, you must specify:
+    # kind (Issuer or ClusterIssuer) and name
+    existingIssuer:
+      kind: Issuer
+      name: ""
+    extraDnsNames: []
+    extraIPAddresses: []
+  secret:
+    # Each name of secret must contain keys named:
+    # "tls.crt" - the certificate
+    # "tls.key" - the private key
+
+    # server related cert configuration
+    server:
+      # secret name for server's tls certs
+      secretName: ""

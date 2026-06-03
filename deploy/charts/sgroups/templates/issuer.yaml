@@ -1,0 +1,42 @@
+{{- $intTLS    := .Values.internalTLS -}}
+
+{{- if and (eq $intTLS.certSource "certmanager") (eq $intTLS.certmanager.existingIssuer.name "") }}
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: {{ include "sgroups.fullname" . }}-selfsigned
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "sgroups.labels" . | nindent 4 }}
+spec:
+  selfSigned: {}
+
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ include "sgroups.fullname" . }}-ca
+  namespace: {{ .Release.Namespace }}
+spec:
+  commonName: sgroups-ca
+  isCA: true
+  issuerRef:
+    group: cert-manager.io
+    kind: Issuer
+    name: {{ include "sgroups.fullname" . }}-selfsigned
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  secretName: {{ include "sgroups.fullname" . }}-ca-secret
+
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: {{ include "sgroups.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  ca:
+    secretName: {{ include "sgroups.fullname" . }}-ca-secret
+{{- end }}

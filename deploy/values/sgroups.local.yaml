@@ -13,6 +13,17 @@ migrations:
     tag: latest
     pullPolicy: IfNotPresent
 
+# config:
+#   authn:
+#     type: none
+#     tls:
+#       key-file: "/opt/h-bf/sgroups/tls/tls.key"
+#       cert-file: "/opt/h-bf/sgroups/tls/tls.crt"
+#       client:
+#         verify: skip
+#         ca-files:
+#           - "/opt/h-bf/sgroups/tls/ca.crt"
+
 externalDatabase:
   enabled: false
 
@@ -31,3 +42,6 @@ postgresql:
   readReplicas:
     persistence:
       enabled: false
+
+# internalTLS:
+#   certSource: certmanager

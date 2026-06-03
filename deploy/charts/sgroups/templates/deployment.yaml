@@ -1,3 +1,16 @@
+{{- $certSource     := .Values.internalTLS.certSource -}}
+{{- $certSecretName := "" -}}
+{{- if eq $certSource "certmanager" }}
+{{- $certSecretName = (include "sgroups.fullname" .) -}}
+{{- else if eq $certSource "secret" }}
+{{- $certSecretName = .Values.internalTLS.secret.server.secretName -}}
+{{- end }}
+{{- $configTLS      := (dig "authn" "tls" (dict) .Values.config) -}}
+{{- $certFile       := (dig "cert-file" "/opt/h-bf/sgroups/tls/tls.crt" $configTLS) -}}
+{{- $keyFile        := (dig "key-file" "/opt/h-bf/sgroups/tls/tls.key" $configTLS) -}}
+{{- $clientCa       := (dig "client" "ca-files" "/opt/h-bf/sgroups/tls/ca.crt" $configTLS) -}}
+
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -72,6 +85,17 @@ spec:
               subPath: config.yaml
               name: config
               readOnly: true
+          {{- if $certSecretName }}
+            - mountPath: {{ $certFile | quote }}
+              name: certificate
+              subPath: tls.crt
+            - mountPath: {{ $keyFile | quote }}
+              name: certificate
+              subPath: tls.key
+            - mountPath: {{ $clientCa | quote }}
+              name: certificate
+              subPath: ca.crt
+          {{- end }}
           {{- with .Values.volumeMounts }}
             {{- toYaml . | nindent 12 }}
           {{- end }}
@@ -97,6 +121,12 @@ spec:
         - name: config
           configMap:
             name: {{ include "sgroups.fullname" . }}-config
+        {{- if $certSecretName }}
+        - name: certificate
+          secret:
+            defaultMode: 420
+            secretName: {{ $certSecretName }}
+        {{- end }}
       {{- with .Values.volumes }}
         {{- toYaml . | nindent 8 }}
       {{- end }}

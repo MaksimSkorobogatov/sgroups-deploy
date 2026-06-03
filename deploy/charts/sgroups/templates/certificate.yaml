@@ -1,4 +1,4 @@
-{{- if and .Values.server.enabled (eq .Values.internalTLS.certSource "certmanager") }}
+{{- if (eq .Values.internalTLS.certSource "certmanager") }}
 
 {{- $certmanager  := .Values.internalTLS.certmanager -}}
 {{- $extIssuer    := $certmanager.existingIssuer -}}
@@ -14,7 +14,7 @@
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
-  name: {{ include "sgroups.fullname" . }}-server
+  name: {{ include "sgroups.fullname" . }}
   namespace: {{ .Release.Namespace }}
   labels:
     app.kubernetes.io/component: server
@@ -25,9 +25,9 @@ spec:
     kind: {{ $issuerKind }}
     name: {{ $issuerName }}
   dnsNames:
-    - "{{ include "sgroups.fullname" . }}-server"
-    - "{{ include "sgroups.fullname" . }}-server.{{ .Release.Namespace }}"
-    - "{{ include "sgroups.fullname" . }}-server.{{ .Release.Namespace }}.svc"
+    - "{{ include "sgroups.fullname" . }}"
+    - "{{ include "sgroups.fullname" . }}.{{ .Release.Namespace }}"
+    - "{{ include "sgroups.fullname" . }}.{{ .Release.Namespace }}.svc"
     {{ if $certmanager.extraDnsNames }}
     {{ range $certmanager.extraDnsNames }}
     - {{ . }}
@@ -37,11 +37,11 @@ spec:
   ipAddresses:
     {{ . | toYaml | nindent 4 }}
   {{ end }}
-  commonName: "{{ .Release.Namespace }}-server"
+  commonName: "{{ .Release.Namespace }}"
   usages:
     - server auth
   subject:
     organizations:
       - hbf:workers
-  secretName: {{ include "sgroups.fullname" . }}-server
+  secretName: {{ include "sgroups.fullname" . }}
 {{- end }}

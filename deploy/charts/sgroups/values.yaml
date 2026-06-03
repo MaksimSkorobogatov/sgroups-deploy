@@ -168,7 +168,7 @@ internalTLS:
   # 1) "certmanager" will generate cert automatically
   # 2) "secret" internal certificates from secret
   # 3) "none" no certificates
-  certSource: none
+  certSource: certmanager
   certmanager:
     # existingIssuer
     # if you want to use an existing issuer, you must specify:

@@ -15,3 +15,6 @@ controller:
 config:
   grpc:
     address: sgroups.sgroups-system.svc:9006
+    # ca: /etc/sgroups/tls/ca.crt
+    # cert: /etc/sgroups/tls/tls.crt
+    # key: /etc/sgroups/tls/tls.key

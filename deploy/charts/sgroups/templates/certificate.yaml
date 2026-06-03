@@ -40,8 +40,6 @@ spec:
   commonName: "{{ .Release.Namespace }}"
   usages:
     - server auth
-  subject:
-    organizations:
-      - hbf:workers
+    - client auth
   secretName: {{ include "sgroups.fullname" . }}
 {{- end }}

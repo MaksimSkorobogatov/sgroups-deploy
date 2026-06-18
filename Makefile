@@ -19,7 +19,7 @@ AGENT_VALUES        := deploy/values/agent.local.yaml
 INCLOUD_WEB_VALUES  := deploy/values/in-cloud-web.local.yaml
 RBAC_ENGINE_VALUES  := deploy/values/k8s-rbac-engine.local.yaml
 
-INCLOUD_WEB_VERSION := 1.5.0-rc1-3e32b82
+INCLOUD_WEB_VERSION := 1.5.0-rc1-875ecef
 RBAC_ENGINE_VERSION := 0.1.0-7833907
 
 # Local image tags loaded into kind

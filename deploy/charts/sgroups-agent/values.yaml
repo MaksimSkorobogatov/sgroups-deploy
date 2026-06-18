@@ -179,7 +179,7 @@ agent:
       cache: # optional; used when strategy=cached
         ttl: 10s #default=2s
     api:
-      address: tcp://127.0.0.1:5000 #mandatory; default= tcp://127.0.0.1:5000
+      address: tcp://0.0.0.0:5000 #mandatory; default= tcp://127.0.0.1:5000
       authn:
         type: none # <none|tls> # 'none' is by default
         # tls:
@@ -207,7 +207,7 @@ hosthooks:
         name: ${NFT_HOSTINFO_NAME}
         namespace: ${NFT_HOSTINFO_NAMESPACE}
       spec:
-        displayName: SgroupsAgent Test Host
+        displayName: ${NFT_HOSTINFO_NAME}
         comment: created by sgroups-agent for testing purposes
         description: Host for smoke tests
       EOF

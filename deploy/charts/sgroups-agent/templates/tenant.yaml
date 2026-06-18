@@ -4,4 +4,6 @@ apiVersion: sgroups.io/v1alpha1
 kind: Tenant
 metadata:
   name: {{ .Release.Namespace}}
+spec:
+  displayName: {{ .Release.Namespace}}
 {{- end }}

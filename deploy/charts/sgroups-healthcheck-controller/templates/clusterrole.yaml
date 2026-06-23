@@ -1,0 +1,16 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "sgroups-healthcheck-controller.fullname" . }}
+  labels:
+    {{- include "sgroups-healthcheck-controller.labels" . | nindent 4 }}
+rules:
+  - apiGroups: ["sgroups.io"]
+    resources: ["hosts"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["sgroups.io"]
+    resources: ["hosts/status"]
+    verbs: ["get", "patch"]
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["get", "list", "watch"]

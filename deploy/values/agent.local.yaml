@@ -18,7 +18,7 @@ agent:
 # hosthooks adds a tenant + Host CRD via kubectl sidecar; needs sgroups.io CRDs
 # served by sgroups-k8s-apiserver — disable for the kustomize-based local stack.
 hosthooks:
-  enabled: false
+  enabled: true
 
 collector:
   enabled: false

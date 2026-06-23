@@ -1,21 +1,24 @@
 PARENT_DIR     := $(abspath $(CURDIR)/..)
 
 # Helm releases (also used as the in-cluster service / fullname for each chart)
-SGROUPS_RELEASE     := sgroups
-APISERVER_RELEASE   := sgroups-k8s-api
-AGENT_RELEASE       := sgroups-agent
-INCLOUD_WEB_RELEASE := incloud-web
-RBAC_ENGINE_RELEASE := k8s-rbac-engine
+SGROUPS_RELEASE            := sgroups
+APISERVER_RELEASE          := sgroups-k8s-api
+AGENT_RELEASE              := sgroups-agent
+HEALTHCHECK_CTRL_RELEASE   := sgroups-healthcheck-controller
+INCLOUD_WEB_RELEASE        := incloud-web
+RBAC_ENGINE_RELEASE        := k8s-rbac-engine
 
 SGROUPS_CHART       := deploy/charts/sgroups
 APISERVER_CHART     := deploy/charts/sgroups-k8s-api
 AGENT_CHART         := deploy/charts/sgroups-agent
+HEALTHCHECK_CHART   := deploy/charts/sgroups-healthcheck-controller
 INCLOUD_WEB_CHART   := oci://registry-1.docker.io/prorobotech/incloud-web-chart
 RBAC_ENGINE_CHART   := oci://registry-1.docker.io/prorobotech/k8s-rbac-engine-chart
 
 SGROUPS_VALUES      := deploy/values/sgroups.local.yaml
 APISERVER_VALUES    := deploy/values/sgroups-k8s-api.local.yaml
 AGENT_VALUES        := deploy/values/agent.local.yaml
+HEALTHCHECK_VALUES  := deploy/values/healthcheck-controller.local.yaml
 INCLOUD_WEB_VALUES  := deploy/values/in-cloud-web.local.yaml
 RBAC_ENGINE_VALUES  := deploy/values/k8s-rbac-engine.local.yaml
 
@@ -23,11 +26,12 @@ INCLOUD_WEB_VERSION := 1.5.0-rc1-875ecef
 RBAC_ENGINE_VERSION := 0.1.0-7833907
 
 # Local image tags loaded into kind
-IMAGE_BACKEND   := sgroups-backend:latest
-IMAGE_MIGRATION := sgroups-migration:latest
-IMAGE_APISERVER := sgroups-k8s-apiserver:latest
-IMAGE_CONTROLLER := sgroups-k8s-controller:latest
-IMAGE_AGENT     := sgroups-agent:latest
+IMAGE_BACKEND             := sgroups-backend:latest
+IMAGE_MIGRATION           := sgroups-migration:latest
+IMAGE_APISERVER           := sgroups-k8s-apiserver:latest
+IMAGE_CONTROLLER          := sgroups-k8s-controller:latest
+IMAGE_HEALTHCHECK_CTRL    := sgroups-healthcheck-controller:latest
+IMAGE_AGENT               := sgroups-agent:latest
 
 KIND_CLUSTER 		:= sgroups-dev
 NAMESPACE    		:= sgroups-system
@@ -38,13 +42,13 @@ CERT_MANAGER_VERSION := v1.17.2
 .PHONY: up down \
         kind-create kind-delete \
         cert-manager \
-        build build-backend build-migration build-apiserver build-controller build-agent \
+        build build-backend build-migration build-apiserver build-controller build-healthcheck-controller build-agent \
         load \
         deploy undeploy \
-        deploy-sgroups deploy-apiserver deploy-agent deploy-incloud-web deploy-incloud-web-rbac deploy-rbac-engine \
-        undeploy-sgroups undeploy-apiserver undeploy-agent undeploy-incloud-web undeploy-incloud-web-rbac undeploy-rbac-engine \
-        redeploy-backend redeploy-apiserver redeploy-agent redeploy-rbac-engine \
-        status logs-backend logs-apiserver logs-agent logs-incloud-web logs-rbac-engine \
+        deploy-sgroups deploy-apiserver deploy-healthcheck-controller deploy-agent deploy-incloud-web deploy-incloud-web-rbac deploy-rbac-engine \
+        undeploy-sgroups undeploy-apiserver undeploy-healthcheck-controller undeploy-agent undeploy-incloud-web undeploy-incloud-web-rbac undeploy-rbac-engine \
+        redeploy-backend redeploy-apiserver redeploy-healthcheck-controller redeploy-agent redeploy-rbac-engine \
+        status logs-backend logs-apiserver logs-healthcheck-controller logs-agent logs-incloud-web logs-rbac-engine \
         proxy port-forward-backend port-forward-postgres \
         check-proxy check-backend check-postgres \
         pg-connections \
@@ -81,10 +85,11 @@ cert-manager:
 
 # ─── Docker build ─────────────────────────────────────────────────
 
-build: build-backend build-migration build-apiserver build-controller build-agent
+build: build-backend build-migration build-apiserver build-controller build-healthcheck-controller build-agent
 
 build-backend:
 	docker buildx build --load \
+		--build-context sgroups-proto=$(PARENT_DIR)/sgroups-proto \
 		-f $(PARENT_DIR)/sgroups/Dockerfile.server \
 		-t $(IMAGE_BACKEND) \
 		$(PARENT_DIR)/sgroups
@@ -111,9 +116,18 @@ build-controller:
 
 build-agent:
 	docker buildx build --load \
+		--build-context sgroups-proto=$(PARENT_DIR)/sgroups-proto \
 		-f $(PARENT_DIR)/sgroups/Dockerfile.agent \
 		-t $(IMAGE_AGENT) \
 		$(PARENT_DIR)/sgroups
+
+build-healthcheck-controller:
+	docker buildx build --load \
+		--build-context sgroups-proto=$(PARENT_DIR)/sgroups-proto \
+		--build-context sgroups-k8s-api=$(PARENT_DIR)/sgroups-k8s-api \
+		-f $(PARENT_DIR)/sgroups-k8s-healthcheck-controller/Dockerfile \
+		-t $(IMAGE_HEALTHCHECK_CTRL) \
+		$(PARENT_DIR)/sgroups-k8s-healthcheck-controller
 
 # ─── Load images into Kind ────────────────────────────────────────
 
@@ -122,14 +136,15 @@ load:
 	kind load docker-image $(IMAGE_MIGRATION) --name $(KIND_CLUSTER)
 	kind load docker-image $(IMAGE_APISERVER) --name $(KIND_CLUSTER)
 	kind load docker-image $(IMAGE_CONTROLLER) --name $(KIND_CLUSTER)
+	kind load docker-image $(IMAGE_HEALTHCHECK_CTRL) --name $(KIND_CLUSTER)
 	kind load docker-image $(IMAGE_AGENT) --name $(KIND_CLUSTER)
 
 # ─── Deploy / Undeploy (helm) ─────────────────────────────────────
 
-deploy: deploy-sgroups deploy-apiserver deploy-agent deploy-incloud-web deploy-rbac-engine
+deploy: deploy-sgroups deploy-apiserver deploy-healthcheck-controller deploy-agent deploy-incloud-web deploy-rbac-engine
 	@echo "✓ All components deployed successfully."
 
-undeploy: undeploy-rbac-engine undeploy-incloud-web undeploy-agent undeploy-apiserver undeploy-sgroups
+undeploy: undeploy-rbac-engine undeploy-incloud-web undeploy-agent undeploy-healthcheck-controller undeploy-apiserver undeploy-sgroups
 	-kubectl delete namespace $(NAMESPACE) --ignore-not-found
 
 deploy-sgroups:
@@ -150,8 +165,16 @@ deploy-agent:
 	helm upgrade --install $(AGENT_RELEASE) $(AGENT_CHART) \
 		-n $(NAMESPACE_AGENT) --create-namespace \
 		-f $(AGENT_VALUES) \
+		--server-side=false \
 		--wait --timeout 180s
 	@echo "✓ sgroups-agent deployed."
+
+deploy-healthcheck-controller:
+	helm upgrade --install $(HEALTHCHECK_CTRL_RELEASE) $(HEALTHCHECK_CHART) \
+		-n $(NAMESPACE) --create-namespace \
+		-f $(HEALTHCHECK_VALUES) \
+		--wait --timeout 180s
+	@echo "✓ sgroups-healthcheck-controller deployed."
 
 deploy-incloud-web: deploy-incloud-web-rbac
 	helm upgrade --install $(INCLOUD_WEB_RELEASE) $(INCLOUD_WEB_CHART) \
@@ -180,6 +203,9 @@ undeploy-apiserver:
 
 undeploy-agent:
 	-helm uninstall $(AGENT_RELEASE) -n $(NAMESPACE_AGENT)
+
+undeploy-healthcheck-controller:
+	-helm uninstall $(HEALTHCHECK_CTRL_RELEASE) -n $(NAMESPACE)
 
 undeploy-incloud-web:
 	-helm uninstall $(INCLOUD_WEB_RELEASE) -n $(NAMESPACE)
@@ -212,6 +238,12 @@ redeploy-agent: build-agent
 	kubectl rollout restart deployment/$(AGENT_RELEASE) -n $(NAMESPACE_AGENT)
 	kubectl rollout status deployment/$(AGENT_RELEASE) -n $(NAMESPACE_AGENT) --timeout=180s
 
+redeploy-healthcheck-controller: build-healthcheck-controller
+	kind load docker-image $(IMAGE_HEALTHCHECK_CTRL) --name $(KIND_CLUSTER)
+	$(MAKE) deploy-healthcheck-controller
+	kubectl rollout restart deployment/$(HEALTHCHECK_CTRL_RELEASE) -n $(NAMESPACE)
+	kubectl rollout status deployment/$(HEALTHCHECK_CTRL_RELEASE) -n $(NAMESPACE) --timeout=180s
+
 redeploy-rbac-engine: build-rbac-engine
 	kind load docker-image $(IMAGE_RBAC_ENGINE) --name $(KIND_CLUSTER)
 	$(MAKE) deploy-rbac-engine
@@ -231,6 +263,9 @@ logs-apiserver:
 
 logs-agent:
 	kubectl logs -f daemonset/$(AGENT_RELEASE) -n $(NAMESPACE_AGENT) -c agent
+
+logs-healthcheck-controller:
+	kubectl logs -f deployment/$(HEALTHCHECK_CTRL_RELEASE) -n $(NAMESPACE)
 
 logs-incloud-web:
 	kubectl logs -f deployment/$(INCLOUD_WEB_RELEASE) -n $(NAMESPACE)

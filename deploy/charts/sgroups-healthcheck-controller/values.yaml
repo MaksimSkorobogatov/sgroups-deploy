@@ -1,0 +1,58 @@
+replicaCount: 1
+
+image:
+  repository: sgroups-healthcheck-controller
+  pullPolicy: IfNotPresent
+  tag: ""
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  automount: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 128Mi
+  requests:
+    cpu: 10m
+    memory: 64Mi
+
+healthcheck:
+  port: 9660
+  probeTimeout: 5s
+  resyncInterval: 1m
+  tenantNamespaceLabel: "sgroups.io/managed-by=tenant-controller"
+  concurrency: 10
+  insecure: true
+
+tls:
+  enabled: false
+  caCertSecret: ""
+  clientCertSecret: ""
+
+leaderElection:
+  enabled: true
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

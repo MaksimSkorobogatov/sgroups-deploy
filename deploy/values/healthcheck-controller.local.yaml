@@ -1,0 +1,18 @@
+fullnameOverride: sgroups-healthcheck-controller
+nameOverride: sgroups-healthcheck-controller
+
+image:
+  repository: sgroups-healthcheck-controller
+  tag: latest
+  pullPolicy: IfNotPresent
+
+healthcheck:
+  port: 9660
+  probeTimeout: 5s
+  resyncInterval: 1m
+  tenantNamespaceLabel: "sgroups.io/managed-by=tenant-controller"
+  concurrency: 10
+  insecure: true
+
+tls:
+  enabled: false
